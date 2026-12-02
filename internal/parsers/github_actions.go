@@ -6,6 +6,7 @@ import (
 
 	"github.com/davisbuilds/envdiff/internal/lines"
 	"github.com/davisbuilds/envdiff/internal/model"
+	"github.com/davisbuilds/envdiff/internal/normalize"
 	"github.com/davisbuilds/envdiff/internal/order"
 )
 
@@ -58,12 +59,6 @@ func extractActionsDefault(expression string) *string {
 	if value == "" {
 		return nil
 	}
-	if len(value) >= 2 {
-		first := value[0]
-		last := value[len(value)-1]
-		if first == last && (first == '"' || first == '\'') {
-			value = value[1 : len(value)-1]
-		}
-	}
+	value = normalize.StripMatchedQuotes(value)
 	return &value
 }
