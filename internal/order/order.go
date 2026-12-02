@@ -52,6 +52,22 @@ func Contracts(values []model.EnvVarContract) []model.EnvVarContract {
 	return ordered
 }
 
+func Resolutions(values []model.ResolutionDecision) []model.ResolutionDecision {
+	ordered := append([]model.ResolutionDecision(nil), values...)
+	sort.SliceStable(ordered, func(left int, right int) bool {
+		return ordered[left].SourceFile < ordered[right].SourceFile
+	})
+	return ordered
+}
+
+func BaselineEntries(values []model.BaselineEntry) []model.BaselineEntry {
+	ordered := append([]model.BaselineEntry(nil), values...)
+	sort.SliceStable(ordered, func(left int, right int) bool {
+		return ordered[left].SuppressionKey < ordered[right].SuppressionKey
+	})
+	return ordered
+}
+
 func Findings(values []model.Finding) []model.Finding {
 	ordered := append([]model.Finding(nil), values...)
 	sort.SliceStable(ordered, func(left int, right int) bool {

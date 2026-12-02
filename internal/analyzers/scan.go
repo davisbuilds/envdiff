@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
 	"strings"
 	"sync"
 
@@ -115,14 +114,11 @@ func ScanRepository(path string) (model.RepoScanResult, error) {
 	for _, resolution := range resolutionMap {
 		resolutions = append(resolutions, resolution)
 	}
-	sort.SliceStable(resolutions, func(left int, right int) bool {
-		return resolutions[left].SourceFile < resolutions[right].SourceFile
-	})
 
 	return model.RepoScanResult{
 		Contracts:   buildContracts(definitions, usages, resolutionMap),
 		Definitions: order.Definitions(definitions),
-		Resolutions: resolutions,
+		Resolutions: order.Resolutions(resolutions),
 		RootPath:    root,
 		Usages:      order.Usages(usages),
 		Warnings:    order.Strings(warnings),

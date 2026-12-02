@@ -3,10 +3,10 @@ package analyzers
 import (
 	"encoding/json"
 	"os"
-	"sort"
 	"strings"
 
 	"github.com/davisbuilds/envdiff/internal/model"
+	"github.com/davisbuilds/envdiff/internal/order"
 	"github.com/davisbuilds/envdiff/internal/render"
 )
 
@@ -25,10 +25,7 @@ func BuildBaselineSnapshot(findings []model.Finding) model.BaselineSnapshot {
 			VariableName:   finding.VariableName,
 		})
 	}
-	sort.SliceStable(entries, func(left int, right int) bool {
-		return entries[left].SuppressionKey < entries[right].SuppressionKey
-	})
-	return model.BaselineSnapshot{Entries: entries, SchemaVersion: model.SchemaVersion}
+	return model.BaselineSnapshot{Entries: order.BaselineEntries(entries), SchemaVersion: model.SchemaVersion}
 }
 
 func WriteBaselineSnapshot(path string, findings []model.Finding) (model.BaselineSnapshot, error) {
