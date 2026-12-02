@@ -40,11 +40,3 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   regexes for documented literal patterns, not full AST semantics. This is the
   spec, not a divergence; it matches inside comments/strings and misses
   multi-line calls. Add fixtures first if broader recall is ever needed.
-
-### Lower-priority cleanup
-
-- The matched-quote-strip idiom is duplicated in
-  `internal/parsers/github_actions.go` and `internal/dotenv/parse.go` — extract a
-  shared helper.
-- Resolution and baseline sorting are done inline in analyzers rather than
-  through `internal/order`.

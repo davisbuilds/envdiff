@@ -63,13 +63,5 @@ func Parse(path string) (model.DotenvParseResult, error) {
 }
 
 func parseValue(value string) string {
-	value = strings.TrimSpace(value)
-	if len(value) >= 2 {
-		first := value[0]
-		last := value[len(value)-1]
-		if first == last && (first == '"' || first == '\'') {
-			return value[1 : len(value)-1]
-		}
-	}
-	return value
+	return normalize.StripMatchedQuotes(strings.TrimSpace(value))
 }
