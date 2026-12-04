@@ -6,7 +6,7 @@ import (
 	"github.com/davisbuilds/envdiff/internal/order"
 )
 
-func MatrixDotenvFiles(paths []string, showAll bool) (map[string]any, error) {
+func MatrixDotenvFiles(paths []string, showAll bool) (model.MatrixResult, error) {
 	type parsedFile struct {
 		path   string
 		result model.DotenvParseResult
@@ -19,7 +19,7 @@ func MatrixDotenvFiles(paths []string, showAll bool) (map[string]any, error) {
 	for _, path := range paths {
 		result, err := dotenv.Parse(path)
 		if err != nil {
-			return nil, err
+			return model.MatrixResult{}, err
 		}
 		parsed = append(parsed, parsedFile{path: path, result: result})
 		latest := latestByName(result.Definitions)
@@ -36,10 +36,10 @@ func MatrixDotenvFiles(paths []string, showAll bool) (map[string]any, error) {
 	}
 	allNames = order.Strings(allNames)
 
-	variables := []map[string]any{}
+	variables := []model.MatrixVariable{}
 	inconsistentCount := 0
 	for _, name := range allNames {
-		files := []map[string]any{}
+		files := []model.MatrixFile{}
 		kindSet := map[string]struct{}{}
 		presentIn := []string{}
 		missingIn := []string{}
@@ -48,7 +48,7 @@ func MatrixDotenvFiles(paths []string, showAll bool) (map[string]any, error) {
 		for _, path := range paths {
 			definition, ok := latestByPath[path][name]
 			if !ok {
-				files = append(files, map[string]any{"path": path, "presence": "missing"})
+				files = append(files, model.MatrixFile{Path: path, Presence: "missing"})
 				missingIn = append(missingIn, path)
 				continue
 			}
@@ -59,11 +59,11 @@ func MatrixDotenvFiles(paths []string, showAll bool) (map[string]any, error) {
 			if isDuplicate {
 				duplicatesIn = append(duplicatesIn, path)
 			}
-			files = append(files, map[string]any{
-				"is_duplicate": isDuplicate,
-				"path":         path,
-				"presence":     "present",
-				"value_kind":   definition.NormalizedValueKind,
+			files = append(files, model.MatrixFile{
+				IsDuplicate: &isDuplicate,
+				Path:        path,
+				Presence:    "present",
+				ValueKind:   model.StringPtr(definition.NormalizedValueKind),
 			})
 		}
 
@@ -77,17 +77,17 @@ func MatrixDotenvFiles(paths []string, showAll bool) (map[string]any, error) {
 			inconsistentCount++
 		}
 
-		variable := map[string]any{
-			"duplicates_in": duplicatesIn,
-			"files":         files,
-			"missing_in":    missingIn,
-			"name":          name,
-			"present_in":    presentIn,
-			"status":        "consistent",
-			"value_kinds":   valueKinds,
+		variable := model.MatrixVariable{
+			DuplicatesIn: duplicatesIn,
+			Files:        files,
+			MissingIn:    missingIn,
+			Name:         name,
+			PresentIn:    presentIn,
+			Status:       "consistent",
+			ValueKinds:   valueKinds,
 		}
 		if inconsistent {
-			variable["status"] = "inconsistent"
+			variable.Status = "inconsistent"
 		}
 		if showAll || inconsistent {
 			variables = append(variables, variable)
@@ -99,14 +99,14 @@ func MatrixDotenvFiles(paths []string, showAll bool) (map[string]any, error) {
 		warnings = append(warnings, item.result.Warnings...)
 	}
 
-	return map[string]any{
-		"file_count":                  len(paths),
-		"inconsistent_variable_count": inconsistentCount,
-		"paths":                       append([]string(nil), paths...),
-		"show_all":                    showAll,
-		"variable_count":              len(allNames),
-		"variables":                   variables,
-		"warnings":                    order.Strings(warnings),
+	return model.MatrixResult{
+		FileCount:                 len(paths),
+		InconsistentVariableCount: inconsistentCount,
+		Paths:                     append([]string(nil), paths...),
+		ShowAll:                   showAll,
+		VariableCount:             len(allNames),
+		Variables:                 variables,
+		Warnings:                  order.Strings(warnings),
 	}, nil
 }
 

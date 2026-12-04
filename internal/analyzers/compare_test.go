@@ -18,17 +18,17 @@ func TestCompareDotenvFilesReportsMissingDuplicatesAndKindChanges(t *testing.T) 
 		t.Fatalf("compare dotenv files: %v", err)
 	}
 
-	if result["missing_in_left"].([]string)[0] != "FEATURE" {
-		t.Fatalf("missing_in_left = %#v, want FEATURE", result["missing_in_left"])
+	if result.MissingInLeft[0] != "FEATURE" {
+		t.Fatalf("missing_in_left = %#v, want FEATURE", result.MissingInLeft)
 	}
-	if result["missing_in_right"].([]string)[0] != "DUP_KEY" {
-		t.Fatalf("missing_in_right = %#v, want DUP_KEY", result["missing_in_right"])
+	if result.MissingInRight[0] != "DUP_KEY" {
+		t.Fatalf("missing_in_right = %#v, want DUP_KEY", result.MissingInRight)
 	}
-	if result["duplicates_in_left"].([]string)[0] != "DUP_KEY" {
-		t.Fatalf("duplicates_in_left = %#v, want DUP_KEY", result["duplicates_in_left"])
+	if result.DuplicatesInLeft[0] != "DUP_KEY" {
+		t.Fatalf("duplicates_in_left = %#v, want DUP_KEY", result.DuplicatesInLeft)
 	}
-	differing := result["differing_values"].([]map[string]any)
-	if differing[0]["name"] != "DATABASE_URL" {
+	differing := result.DifferingValues
+	if differing[0].Name != "DATABASE_URL" {
 		t.Fatalf("differing_values = %#v, want DATABASE_URL first", differing)
 	}
 }

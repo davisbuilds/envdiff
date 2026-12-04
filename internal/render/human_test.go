@@ -8,20 +8,20 @@ import (
 )
 
 func TestCompareResultRendersMissingDuplicatesAndDifferingValues(t *testing.T) {
-	rendered := CompareResult(map[string]any{
-		"left_path":           ".env",
-		"right_path":          ".env.example",
-		"missing_in_left":     []string{"API_KEY"},
-		"missing_in_right":    []string{},
-		"duplicates_in_left":  []string{"PORT"},
-		"duplicates_in_right": []string{},
-		"differing_values": []map[string]any{
+	rendered := CompareResult(model.CompareResult{
+		LeftPath:          ".env",
+		RightPath:         ".env.example",
+		MissingInLeft:     []string{"API_KEY"},
+		MissingInRight:    []string{},
+		DuplicatesInLeft:  []string{"PORT"},
+		DuplicatesInRight: []string{},
+		DifferingValues: []model.CompareDifference{
 			{
-				"name":        "DEBUG",
-				"left_kind":   "literal",
-				"left_value":  "true",
-				"right_kind":  "placeholder",
-				"right_value": "<debug>",
+				Name:       "DEBUG",
+				LeftKind:   "literal",
+				LeftValue:  "true",
+				RightKind:  "placeholder",
+				RightValue: "<debug>",
 			},
 		},
 	})
@@ -66,12 +66,12 @@ func TestScanResultRendersContractSummaryWithStatuses(t *testing.T) {
 }
 
 func TestMatrixResultRendersEmptyViewWithWarningCount(t *testing.T) {
-	rendered := MatrixResult(map[string]any{
-		"file_count":                  2,
-		"variable_count":              0,
-		"inconsistent_variable_count": 0,
-		"warnings":                    []string{"ignored file"},
-		"variables":                   []map[string]any{},
+	rendered := MatrixResult(model.MatrixResult{
+		FileCount:                 2,
+		VariableCount:             0,
+		InconsistentVariableCount: 0,
+		Warnings:                  []string{"ignored file"},
+		Variables:                 []model.MatrixVariable{},
 	})
 
 	want := strings.Join([]string{
@@ -87,29 +87,30 @@ func TestMatrixResultRendersEmptyViewWithWarningCount(t *testing.T) {
 }
 
 func TestMatrixResultRendersVariableReasonsAndFilePresence(t *testing.T) {
-	rendered := MatrixResult(map[string]any{
-		"file_count":                  2,
-		"variable_count":              2,
-		"inconsistent_variable_count": 1,
-		"warnings":                    []string{},
-		"variables": []map[string]any{
+	duplicate, unique := true, false
+	rendered := MatrixResult(model.MatrixResult{
+		FileCount:                 2,
+		VariableCount:             2,
+		InconsistentVariableCount: 1,
+		Warnings:                  []string{},
+		Variables: []model.MatrixVariable{
 			{
-				"name":          "DATABASE_URL",
-				"missing_in":    []string{".env.example"},
-				"value_kinds":   []string{"literal", "placeholder"},
-				"duplicates_in": []string{".env"},
-				"files": []map[string]any{
-					{"path": ".env", "presence": "present", "value_kind": "literal", "is_duplicate": true},
-					{"path": ".env.example", "presence": "missing"},
+				Name:         "DATABASE_URL",
+				MissingIn:    []string{".env.example"},
+				ValueKinds:   []string{"literal", "placeholder"},
+				DuplicatesIn: []string{".env"},
+				Files: []model.MatrixFile{
+					{Path: ".env", Presence: "present", ValueKind: model.StringPtr("literal"), IsDuplicate: &duplicate},
+					{Path: ".env.example", Presence: "missing"},
 				},
 			},
 			{
-				"name":          "LOG_LEVEL",
-				"missing_in":    []string{},
-				"value_kinds":   []string{"literal"},
-				"duplicates_in": []string{},
-				"files": []map[string]any{
-					{"path": ".env", "presence": "present", "value_kind": "literal", "is_duplicate": false},
+				Name:         "LOG_LEVEL",
+				MissingIn:    []string{},
+				ValueKinds:   []string{"literal"},
+				DuplicatesIn: []string{},
+				Files: []model.MatrixFile{
+					{Path: ".env", Presence: "present", ValueKind: model.StringPtr("literal"), IsDuplicate: &unique},
 				},
 			},
 		},

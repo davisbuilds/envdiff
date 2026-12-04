@@ -91,6 +91,52 @@ type RepoScanResult struct {
 	Warnings    []string             `json:"warnings"`
 }
 
+type CompareResult struct {
+	DifferingValues   []CompareDifference `json:"differing_values"`
+	DuplicatesInLeft  []string            `json:"duplicates_in_left"`
+	DuplicatesInRight []string            `json:"duplicates_in_right"`
+	LeftPath          string              `json:"left_path"`
+	MissingInLeft     []string            `json:"missing_in_left"`
+	MissingInRight    []string            `json:"missing_in_right"`
+	RightPath         string              `json:"right_path"`
+	Warnings          []string            `json:"warnings"`
+}
+
+type CompareDifference struct {
+	LeftKind   string `json:"left_kind"`
+	LeftValue  string `json:"left_value"`
+	Name       string `json:"name"`
+	RightKind  string `json:"right_kind"`
+	RightValue string `json:"right_value"`
+}
+
+type MatrixResult struct {
+	FileCount                 int              `json:"file_count"`
+	InconsistentVariableCount int              `json:"inconsistent_variable_count"`
+	Paths                     []string         `json:"paths"`
+	ShowAll                   bool             `json:"show_all"`
+	VariableCount             int              `json:"variable_count"`
+	Variables                 []MatrixVariable `json:"variables"`
+	Warnings                  []string         `json:"warnings"`
+}
+
+type MatrixVariable struct {
+	DuplicatesIn []string     `json:"duplicates_in"`
+	Files        []MatrixFile `json:"files"`
+	MissingIn    []string     `json:"missing_in"`
+	Name         string       `json:"name"`
+	PresentIn    []string     `json:"present_in"`
+	Status       string       `json:"status"`
+	ValueKinds   []string     `json:"value_kinds"`
+}
+
+type MatrixFile struct {
+	IsDuplicate *bool   `json:"is_duplicate,omitempty"`
+	Path        string  `json:"path"`
+	Presence    string  `json:"presence"`
+	ValueKind   *string `json:"value_kind,omitempty"`
+}
+
 type BaselineEntry struct {
 	Code           string  `json:"code"`
 	Reason         *string `json:"reason"`
@@ -213,6 +259,41 @@ func (result RepoScanResult) MarshalJSON() ([]byte, error) {
 	result.Usages = emptyUsages(result.Usages)
 	result.Warnings = emptyStrings(result.Warnings)
 	return marshalNoHTMLEscape(repoScanResult(result))
+}
+
+func (result CompareResult) MarshalJSON() ([]byte, error) {
+	type compareResult CompareResult
+	if result.DifferingValues == nil {
+		result.DifferingValues = []CompareDifference{}
+	}
+	result.DuplicatesInLeft = emptyStrings(result.DuplicatesInLeft)
+	result.DuplicatesInRight = emptyStrings(result.DuplicatesInRight)
+	result.MissingInLeft = emptyStrings(result.MissingInLeft)
+	result.MissingInRight = emptyStrings(result.MissingInRight)
+	result.Warnings = emptyStrings(result.Warnings)
+	return marshalNoHTMLEscape(compareResult(result))
+}
+
+func (result MatrixResult) MarshalJSON() ([]byte, error) {
+	type matrixResult MatrixResult
+	result.Paths = emptyStrings(result.Paths)
+	if result.Variables == nil {
+		result.Variables = []MatrixVariable{}
+	}
+	result.Warnings = emptyStrings(result.Warnings)
+	return marshalNoHTMLEscape(matrixResult(result))
+}
+
+func (variable MatrixVariable) MarshalJSON() ([]byte, error) {
+	type matrixVariable MatrixVariable
+	variable.DuplicatesIn = emptyStrings(variable.DuplicatesIn)
+	if variable.Files == nil {
+		variable.Files = []MatrixFile{}
+	}
+	variable.MissingIn = emptyStrings(variable.MissingIn)
+	variable.PresentIn = emptyStrings(variable.PresentIn)
+	variable.ValueKinds = emptyStrings(variable.ValueKinds)
+	return marshalNoHTMLEscape(matrixVariable(variable))
 }
 
 func (snapshot BaselineSnapshot) MarshalJSON() ([]byte, error) {
