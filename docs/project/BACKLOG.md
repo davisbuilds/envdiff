@@ -25,11 +25,11 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
 
 ## Open
 
-- **Typed JSON envelope** — `JsonEnvelope.Data` is `any` so structured results
-  and map-like command payloads share one envelope. Typed result structs would
-  remove the reflection ambiguity and the `nil`-slice-serializes-as-`null`
-  hazard (currently avoided with constructors/helpers that guarantee non-nil
-  slices). Largest single cleanup now that Go is unconstrained by parity.
+- **Typed command payloads** — `generate` and `doctor` still pass map-like
+  payloads through `JsonEnvelope.Data`, which remains `any`. Typed result structs
+  would remove reflection ambiguity and the `nil`-slice-serializes-as-`null`
+  hazard in those payloads (currently avoided with constructors/helpers that
+  guarantee non-nil slices).
 - **CLI parsing** — the dispatcher in `internal/cli` is intentionally thin. If
   option parsing keeps growing, consider a small internal parsing abstraction
   before reaching for a third-party CLI dependency.

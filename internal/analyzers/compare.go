@@ -6,14 +6,14 @@ import (
 	"github.com/davisbuilds/envdiff/internal/order"
 )
 
-func CompareDotenvFiles(left string, right string) (map[string]any, error) {
+func CompareDotenvFiles(left string, right string) (model.CompareResult, error) {
 	leftResult, err := dotenv.Parse(left)
 	if err != nil {
-		return nil, err
+		return model.CompareResult{}, err
 	}
 	rightResult, err := dotenv.Parse(right)
 	if err != nil {
-		return nil, err
+		return model.CompareResult{}, err
 	}
 
 	leftLatest := latestByName(leftResult.Definitions)
@@ -22,18 +22,18 @@ func CompareDotenvFiles(left string, right string) (map[string]any, error) {
 	rightNames := keys(rightLatest)
 	sharedNames := intersection(leftNames, rightNames)
 
-	differing := []map[string]any{}
+	differing := []model.CompareDifference{}
 	for _, name := range sharedNames {
 		leftDefinition := leftLatest[name]
 		rightDefinition := rightLatest[name]
 		if leftDefinition.NormalizedValueKind != rightDefinition.NormalizedValueKind ||
 			leftDefinition.Value != rightDefinition.Value {
-			differing = append(differing, map[string]any{
-				"left_kind":   leftDefinition.NormalizedValueKind,
-				"left_value":  leftDefinition.Value,
-				"name":        name,
-				"right_kind":  rightDefinition.NormalizedValueKind,
-				"right_value": rightDefinition.Value,
+			differing = append(differing, model.CompareDifference{
+				LeftKind:   leftDefinition.NormalizedValueKind,
+				LeftValue:  leftDefinition.Value,
+				Name:       name,
+				RightKind:  rightDefinition.NormalizedValueKind,
+				RightValue: rightDefinition.Value,
 			})
 		}
 	}
@@ -41,15 +41,15 @@ func CompareDotenvFiles(left string, right string) (map[string]any, error) {
 	warnings := append([]string{}, leftResult.Warnings...)
 	warnings = append(warnings, rightResult.Warnings...)
 
-	return map[string]any{
-		"differing_values":    differing,
-		"duplicates_in_left":  duplicateNames(leftResult.Definitions),
-		"duplicates_in_right": duplicateNames(rightResult.Definitions),
-		"left_path":           left,
-		"missing_in_left":     difference(rightNames, leftNames),
-		"missing_in_right":    difference(leftNames, rightNames),
-		"right_path":          right,
-		"warnings":            order.Strings(warnings),
+	return model.CompareResult{
+		DifferingValues:   differing,
+		DuplicatesInLeft:  duplicateNames(leftResult.Definitions),
+		DuplicatesInRight: duplicateNames(rightResult.Definitions),
+		LeftPath:          left,
+		MissingInLeft:     difference(rightNames, leftNames),
+		MissingInRight:    difference(leftNames, rightNames),
+		RightPath:         right,
+		Warnings:          order.Strings(warnings),
 	}, nil
 }
 

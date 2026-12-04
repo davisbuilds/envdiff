@@ -21,19 +21,19 @@ func TestMatrixDotenvFilesReportsOnlyInconsistentVariablesByDefault(t *testing.T
 		t.Fatalf("matrix dotenv files: %v", err)
 	}
 
-	if result["file_count"] != 3 {
-		t.Fatalf("file_count = %v, want 3", result["file_count"])
+	if result.FileCount != 3 {
+		t.Fatalf("file_count = %v, want 3", result.FileCount)
 	}
-	if result["variable_count"] != 4 {
-		t.Fatalf("variable_count = %v, want 4", result["variable_count"])
+	if result.VariableCount != 4 {
+		t.Fatalf("variable_count = %v, want 4", result.VariableCount)
 	}
-	if result["inconsistent_variable_count"] != 3 {
-		t.Fatalf("inconsistent_variable_count = %v, want 3", result["inconsistent_variable_count"])
+	if result.InconsistentVariableCount != 3 {
+		t.Fatalf("inconsistent_variable_count = %v, want 3", result.InconsistentVariableCount)
 	}
-	variables := result["variables"].([]map[string]any)
+	variables := result.Variables
 	names := []string{}
 	for _, variable := range variables {
-		names = append(names, variable["name"].(string))
+		names = append(names, variable.Name)
 	}
 	want := []string{"API_KEY", "DATABASE_URL", "DEBUG"}
 	for index := range want {
@@ -50,10 +50,10 @@ func TestMatrixDotenvFilesShowAllIncludesConsistentVariables(t *testing.T) {
 		t.Fatalf("matrix dotenv files: %v", err)
 	}
 
-	variables := result["variables"].([]map[string]any)
+	variables := result.Variables
 	names := []string{}
 	for _, variable := range variables {
-		names = append(names, variable["name"].(string))
+		names = append(names, variable.Name)
 	}
 	want := []string{"API_KEY", "DATABASE_URL", "DEBUG", "SHARED_MODE"}
 	for index := range want {
