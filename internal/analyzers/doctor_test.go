@@ -62,14 +62,9 @@ func TestDoctorRepositoryMatchesGolden(t *testing.T) {
 			"path":           "tests/fixtures/doctor/project",
 			"write_baseline": nil,
 		},
-		map[string]any{
-			"filtering": map[string]any{
-				"baseline_entries": 0,
-				"baseline_written": nil,
-				"suppressed_count": 0,
-			},
-			"scan":                scanResult,
-			"suppressed_findings": []model.Finding{},
+		model.DoctorData{
+			Scan:               scanResult,
+			SuppressedFindings: []model.Finding{},
 		},
 	)
 	envelope.Findings = findings

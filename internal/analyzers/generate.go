@@ -17,7 +17,7 @@ var requirednessOrder = map[string]int{
 	"unknown":               3,
 }
 
-func GenerateExampleFile(scanResult model.RepoScanResult, annotate bool) map[string]any {
+func GenerateExampleFile(scanResult model.RepoScanResult, annotate bool) model.GenerateResult {
 	contracts := []model.EnvVarContract{}
 	for _, contract := range scanResult.Contracts {
 		if containsString(contract.Status, "referenced") {
@@ -49,12 +49,12 @@ func GenerateExampleFile(scanResult model.RepoScanResult, annotate bool) map[str
 		variables = append(variables, contract.Name)
 	}
 
-	return map[string]any{
-		"annotate":       annotate,
-		"generated_text": generatedText,
-		"root_path":      scanResult.RootPath,
-		"variable_count": len(contracts),
-		"variables":      variables,
+	return model.GenerateResult{
+		Annotate:      annotate,
+		GeneratedText: generatedText,
+		RootPath:      scanResult.RootPath,
+		VariableCount: len(contracts),
+		Variables:     variables,
 	}
 }
 
@@ -69,7 +69,7 @@ func CheckGeneratedExample(
 	rootPath string,
 	generatedText string,
 	output *string,
-) (map[string]any, error) {
+) (*model.GenerateCheck, error) {
 	targetPath := filepath.Join(rootPath, ".env.example")
 	if output != nil {
 		targetPath = *output
@@ -88,10 +88,10 @@ func CheckGeneratedExample(
 	}
 	matches := exists && string(existing) == generatedText
 
-	return map[string]any{
-		"exists":      exists,
-		"matches":     matches,
-		"target_path": targetPath,
+	return &model.GenerateCheck{
+		Exists:     exists,
+		Matches:    matches,
+		TargetPath: targetPath,
 	}, nil
 }
 

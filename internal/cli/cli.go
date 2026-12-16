@@ -295,11 +295,10 @@ func runGenerate(args []string, stdout io.Writer, stderr io.Writer) int {
 	}
 	result := analyzers.GenerateExampleFile(scanResult, annotate)
 
-	var checkResult map[string]any
 	if check {
-		checkResult, err = analyzers.CheckGeneratedExample(
+		result.Check, err = analyzers.CheckGeneratedExample(
 			scanResult.RootPath,
-			result["generated_text"].(string),
+			result.GeneratedText,
 			outputPath,
 		)
 		if err != nil {
@@ -308,29 +307,23 @@ func runGenerate(args []string, stdout io.Writer, stderr io.Writer) int {
 		}
 	}
 
-	var writtenPath *string
 	if outputPath != nil && !check {
-		written, err := analyzers.WriteGeneratedExample(*outputPath, result["generated_text"].(string))
+		written, err := analyzers.WriteGeneratedExample(*outputPath, result.GeneratedText)
 		if err != nil {
 			fmt.Fprintf(stderr, "generate write failed: %v\n", err)
 			return 1
 		}
-		writtenPath = &written
+		result.OutputPath = &written
 	}
 
 	// WHY: a failed --check drives the exit code regardless of output format, so a
 	// `generate --check --json` gate is just as enforceable as the human path.
 	driftExit := 0
-	if checkResult != nil && !checkResult["matches"].(bool) {
+	if result.Check != nil && !result.Check.Matches {
 		driftExit = 2
 	}
 
 	if jsonOutput {
-		result["output_path"] = nil
-		if writtenPath != nil {
-			result["output_path"] = *writtenPath
-		}
-		result["check"] = checkResult
 		if code := printJSON(
 			model.NewJsonEnvelope(
 				"generate",
@@ -350,30 +343,28 @@ func runGenerate(args []string, stdout io.Writer, stderr io.Writer) int {
 		return driftExit
 	}
 
-	if checkResult != nil {
-		checkPath := checkResult["target_path"].(string)
-		checkMatches := checkResult["matches"].(bool)
+	if result.Check != nil {
 		fmt.Fprintln(
 			stdout,
 			render.GenerateResult(
-				result["variable_count"].(int),
+				result.VariableCount,
 				nil,
 				annotate,
-				&checkPath,
-				&checkMatches,
+				&result.Check.TargetPath,
+				&result.Check.Matches,
 			),
 		)
 		return driftExit
 	}
-	if writtenPath != nil {
+	if result.OutputPath != nil {
 		fmt.Fprintln(
 			stdout,
-			render.GenerateResult(result["variable_count"].(int), writtenPath, annotate, nil, nil),
+			render.GenerateResult(result.VariableCount, result.OutputPath, annotate, nil, nil),
 		)
 		return 0
 	}
 
-	fmt.Fprint(stdout, result["generated_text"].(string))
+	fmt.Fprint(stdout, result.GeneratedText)
 	return 0
 }
 
@@ -518,14 +509,14 @@ func runDoctor(args []string, stdout io.Writer, stderr io.Writer) int {
 				"path":           path,
 				"write_baseline": outputPathValue(writeBaselinePath),
 			},
-			map[string]any{
-				"filtering": map[string]any{
-					"baseline_entries": baselineEntryCount,
-					"baseline_written": outputPathValue(baselineWritten),
-					"suppressed_count": len(suppressedFindings),
+			model.DoctorData{
+				Filtering: model.DoctorFiltering{
+					BaselineEntries: baselineEntryCount,
+					BaselineWritten: baselineWritten,
+					SuppressedCount: len(suppressedFindings),
 				},
-				"scan":                scanResult,
-				"suppressed_findings": suppressedFindings,
+				Scan:               scanResult,
+				SuppressedFindings: suppressedFindings,
 			},
 		)
 		envelope.Findings = activeFindings

@@ -25,11 +25,11 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
 
 ## Open
 
-- **Typed command payloads** — `generate` and `doctor` still pass map-like
-  payloads through `JsonEnvelope.Data`, which remains `any`. Typed result structs
-  would remove reflection ambiguity and the `nil`-slice-serializes-as-`null`
-  hazard in those payloads (currently avoided with constructors/helpers that
-  guarantee non-nil slices).
+- **Typed JSON envelope** — every command now passes a typed result struct, but
+  `JsonEnvelope.Data` is still `any` and `JsonEnvelope.Inputs` is still
+  `map[string]any`, so the compiler cannot tie a command to its payload type and
+  a renamed `inputs` key is a silent JSON change. **Revisit when** a new command
+  or payload field lands, or an envelope mix-up reaches review.
 - **CLI parsing** — the dispatcher in `internal/cli` is intentionally thin. If
   option parsing keeps growing, consider a small internal parsing abstraction
   before reaching for a third-party CLI dependency.
