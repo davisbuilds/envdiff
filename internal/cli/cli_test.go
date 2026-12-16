@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/davisbuilds/envdiff/internal/render"
 	"github.com/davisbuilds/envdiff/internal/testutil"
 	"github.com/davisbuilds/envdiff/internal/version"
 )
@@ -606,5 +607,78 @@ func TestRunVersionRejectsExtraArguments(t *testing.T) {
 	code := Run([]string{"--version", "--json"}, &stdout, &stderr)
 	if code != 1 || stdout.Len() != 0 || stderr.Len() == 0 {
 		t.Fatalf("code = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
+	}
+}
+
+func TestGenerateAndDoctorJSONKeysAreLexicographic(t *testing.T) {
+	t.Chdir(testutil.RepoRoot(t))
+	dir := t.TempDir()
+	outputPath := filepath.Join(dir, "written.env.example")
+	matchingPath := filepath.Join(dir, "matching.env.example")
+	driftedPath := filepath.Join(dir, "drifted.env.example")
+	baselinePath := filepath.Join(dir, "baseline.json")
+	if err := os.WriteFile(matchingPath, []byte("DATABASE_URL=\nREDIS_URL=\nDEBUG=\n"), 0o644); err != nil {
+		t.Fatalf("write matching example: %v", err)
+	}
+	if err := os.WriteFile(driftedPath, []byte("STALE=\n"), 0o644); err != nil {
+		t.Fatalf("write drifted example: %v", err)
+	}
+	repo := "tests/fixtures/repos/simple_repo"
+	doctorRepo := "tests/fixtures/doctor/project"
+
+	for _, test := range []struct {
+		name      string
+		args      []string
+		wantCode  int
+		wantCheck map[string]any
+	}{
+		{name: "generate-plain", args: []string{"generate", repo, "--json"}},
+		{name: "generate-annotated", args: []string{"generate", repo, "--annotate", "--json"}},
+		{name: "generate-output", args: []string{"generate", repo, "--output", outputPath, "--json"}},
+		{
+			name: "generate-check-matching",
+			args: []string{"generate", repo, "--check", "--output", matchingPath, "--json"},
+			wantCheck: map[string]any{
+				"exists": true, "matches": true, "target_path": matchingPath,
+			},
+		},
+		{
+			name:     "generate-check-drifted",
+			args:     []string{"generate", repo, "--check", "--output", driftedPath, "--json"},
+			wantCode: 2,
+			wantCheck: map[string]any{
+				"exists": true, "matches": false, "target_path": driftedPath,
+			},
+		},
+		{name: "doctor-project", args: []string{"doctor", doctorRepo, "--json"}, wantCode: 2},
+		{
+			name: "doctor-write-baseline",
+			args: []string{"doctor", doctorRepo, "--write-baseline", baselinePath, "--json"},
+		},
+		{name: "doctor-baseline", args: []string{"doctor", doctorRepo, "--baseline", baselinePath, "--json"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var stdout bytes.Buffer
+			var stderr bytes.Buffer
+
+			code := Run(test.args, &stdout, &stderr)
+
+			if code != test.wantCode {
+				t.Fatalf("exit code = %d, want %d; stderr = %q", code, test.wantCode, stderr.String())
+			}
+			rendered := bytes.TrimSuffix(stdout.Bytes(), []byte("\n"))
+			decoded := testutil.DecodeJSON(t, rendered)
+			sorted, err := render.MarshalIndent(decoded)
+			if err != nil {
+				t.Fatalf("render sorted JSON: %v", err)
+			}
+			if !bytes.Equal(rendered, sorted) {
+				t.Fatalf("JSON keys are not lexicographic\ngot:\n%s\nwant:\n%s", rendered, sorted)
+			}
+			if test.wantCheck != nil {
+				data := decoded.(map[string]any)["data"].(map[string]any)
+				testutil.AssertJSONEqual(t, data["check"], test.wantCheck)
+			}
+		})
 	}
 }

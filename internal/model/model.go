@@ -137,6 +137,34 @@ type MatrixFile struct {
 	ValueKind   *string `json:"value_kind,omitempty"`
 }
 
+type GenerateResult struct {
+	Annotate      bool           `json:"annotate"`
+	Check         *GenerateCheck `json:"check"`
+	GeneratedText string         `json:"generated_text"`
+	OutputPath    *string        `json:"output_path"`
+	RootPath      string         `json:"root_path"`
+	VariableCount int            `json:"variable_count"`
+	Variables     []string       `json:"variables"`
+}
+
+type GenerateCheck struct {
+	Exists     bool   `json:"exists"`
+	Matches    bool   `json:"matches"`
+	TargetPath string `json:"target_path"`
+}
+
+type DoctorData struct {
+	Filtering          DoctorFiltering `json:"filtering"`
+	Scan               RepoScanResult  `json:"scan"`
+	SuppressedFindings []Finding       `json:"suppressed_findings"`
+}
+
+type DoctorFiltering struct {
+	BaselineEntries int     `json:"baseline_entries"`
+	BaselineWritten *string `json:"baseline_written"`
+	SuppressedCount int     `json:"suppressed_count"`
+}
+
 type BaselineEntry struct {
 	Code           string  `json:"code"`
 	Reason         *string `json:"reason"`
