@@ -4,6 +4,11 @@ Local-first CLI for analyzing a repository's environment-variable contract.
 `envdiff` compares dotenv files, source-code usage, and deployment-oriented
 configuration to show what is required, defined, stale, suspicious, or missing.
 
+> **Archived (2026-12).** envdiff is no longer maintained, and the repository is
+> read-only. [v0.2.0](https://github.com/davisbuilds/envdiff/releases/tag/v0.2.0)
+> is the final release. The code still builds and works, but issues and pull
+> requests are closed, and dependency or Go security updates have stopped.
+
 ## Agent Setup
 
 New here? Paste the prompt below into your coding agent (Claude Code, Codex, etc.) and it will install, verify against the bundled fixtures, and tell you how to run it on a real repo.
