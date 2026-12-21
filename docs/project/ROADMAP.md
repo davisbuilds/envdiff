@@ -6,6 +6,12 @@ shell configuration. [Architecture](../system/ARCHITECTURE.md),
 [Features](../system/FEATURES.md), and the [JSON contract](../system/JSON_SCHEMA.md)
 own current behavior.
 
+## Status
+
+Archived in December 2026. After v0.2.0 the work was dependency and toolchain
+upkeep, with no recorded use beyond the project's own fixtures. Nothing below is
+scheduled. It is kept so a revival can start from it.
+
 ## Current Direction
 
 Keep CLI findings explainable and stable for team and CI use. Finding codes and the
